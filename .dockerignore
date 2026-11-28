@@ -1,0 +1,8 @@
+.git
+.terraform
+terraform.tfstate
+terraform.tfstate.backup
+*.tfplan
+*.tfstate.*
+**/.terraform/*
+**/terraform.tfstate*

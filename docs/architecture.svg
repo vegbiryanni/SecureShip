@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="570" viewBox="0 0 1200 570" role="img" aria-labelledby="title desc">
+  <title id="title">SecureShip security pipeline</title>
+  <desc id="desc">Git changes flow through Jenkins validation, Checkov and Trivy fail-closed gates, container build and image scan, then a main-branch-only push to encrypted immutable Amazon ECR. Terraform provisions ECR and a scoped EC2 agent role.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #0f172a; }
+      .box { fill: #f8fafc; stroke: #334155; stroke-width: 2; rx: 12; }
+      .gate { fill: #ecfdf5; stroke: #047857; stroke-width: 2; rx: 12; }
+      .cloud { fill: #eff6ff; stroke: #1d4ed8; stroke-width: 2; rx: 12; }
+      .label { font-size: 17px; font-weight: bold; }
+      .small { font-size: 13px; }
+      .line { stroke: #334155; stroke-width: 2; marker-end: url(#arrow); }
+      .dashed { stroke: #64748b; stroke-width: 2; stroke-dasharray: 7 5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1200" height="570" fill="#ffffff"/>
+  <text x="40" y="42" font-size="26" font-weight="bold">SecureShip · gated delivery to Amazon ECR</text>
+  <rect class="box" x="40" y="150" width="150" height="90"/>
+  <text class="label" x="115" y="184" text-anchor="middle">Git</text>
+  <text class="small" x="115" y="208" text-anchor="middle">reviewed change</text>
+  <rect class="box" x="245" y="130" width="190" height="130"/>
+  <text class="label" x="340" y="165" text-anchor="middle">Jenkins agent</text>
+  <text class="small" x="340" y="192" text-anchor="middle">dedicated EC2 host</text>
+  <text class="small" x="340" y="214" text-anchor="middle">temporary role credentials</text>
+  <rect class="gate" x="490" y="80" width="190" height="85"/>
+  <text class="label" x="585" y="112" text-anchor="middle">Terraform</text>
+  <text class="small" x="585" y="136" text-anchor="middle">fmt · init · validate</text>
+  <rect class="gate" x="490" y="190" width="190" height="85"/>
+  <text class="label" x="585" y="222" text-anchor="middle">Checkov</text>
+  <text class="small" x="585" y="246" text-anchor="middle">IaC policy gate</text>
+  <rect class="gate" x="490" y="300" width="190" height="85"/>
+  <text class="label" x="585" y="332" text-anchor="middle">Trivy</text>
+  <text class="small" x="585" y="356" text-anchor="middle">source + secrets</text>
+  <rect class="gate" x="730" y="190" width="190" height="85"/>
+  <text class="label" x="825" y="222" text-anchor="middle">Build + scan</text>
+  <text class="small" x="825" y="246" text-anchor="middle">image HIGH/CRITICAL = fail</text>
+  <rect class="cloud" x="980" y="165" width="180" height="135"/>
+  <text class="label" x="1070" y="201" text-anchor="middle">Amazon ECR</text>
+  <text class="small" x="1070" y="228" text-anchor="middle">encrypted · immutable</text>
+  <text class="small" x="1070" y="251" text-anchor="middle">main branch only</text>
+  <text class="small" x="1070" y="274" text-anchor="middle">commit-SHA tag</text>
+  <line class="line" x1="190" y1="195" x2="245" y2="195"/>
+  <line class="line" x1="435" y1="160" x2="490" y2="122"/>
+  <line class="line" x1="435" y1="195" x2="490" y2="232"/>
+  <line class="line" x1="435" y1="220" x2="490" y2="342"/>
+  <line class="line" x1="680" y1="232" x2="730" y2="232"/>
+  <line class="line" x1="920" y1="232" x2="980" y2="232"/>
+  <text class="small" x="40" y="455" font-weight="bold">Terraform provisions</text>
+  <text class="small" x="40" y="480">ECR repository + least-privilege</text>
+  <text class="small" x="40" y="500">EC2 agent instance profile</text>
+  <line class="dashed" x1="270" y1="452" x2="460" y2="452"/>
+  <text class="small" x="480" y="455" font-weight="bold">AWS role access is limited to ECR upload actions</text>
+  <text class="small" x="480" y="480">This example publishes a scanned image; it does not provision or deploy a running service.</text>
+  <text class="small" x="40" y="540" fill="#475569">Any failed security gate blocks publication.</text>
+</svg>

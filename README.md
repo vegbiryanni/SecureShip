@@ -69,7 +69,7 @@ These commands were not run in the authoring environment unless recorded in [val
 
 - No AWS resources have been created by this deliverable.
 - ECR charges for stored image data and requests; the instance role itself has no hourly cost, but the Jenkins EC2 agent does. Review regional pricing before deployment.
-- Terraform uses local state by default. For shared/ team use, configure an encrypted, access-controlled remote backend with locking before applying. Keep state out of source control.
+- Terraform uses local state by default. For shared or production use, configure an encrypted, access-controlled remote backend with locking before applying. Keep state out of source control.
 - The EC2 agent trust policy is for EC2. Attach the generated instance profile only to a dedicated, isolated agent. Never use this role on an internet-facing Jenkins controller or an agent that runs untrusted jobs.
 - A Jenkinsfile cannot secure an unsafe Jenkins controller, plugin set, agent, or Docker daemon. Keep controllers and agents patched, restrict job configuration and credentials, use isolated ephemeral agents, configure branch-source trust so untrusted pull requests cannot replace the trusted Jenkinsfile or reach the publisher label, and protect `main` with reviewed changes.
 - Image tags are immutable, and ECR lifecycle rules remove older images beyond the configured retention count. Promote by digest in downstream deployment workflows.

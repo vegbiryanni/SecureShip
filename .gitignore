@@ -11,3 +11,7 @@ override.tf.json
 *_override.tf.json
 .checkov_cache/
 trivy-cache/
+sbom.cdx.json
+image.tar
+image-tag.txt
+image-digest.txt

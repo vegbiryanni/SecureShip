@@ -6,3 +6,7 @@ terraform.tfstate.backup
 *.tfstate.*
 **/.terraform/*
 **/terraform.tfstate*
+sbom.cdx.json
+image.tar
+image-tag.txt
+image-digest.txt

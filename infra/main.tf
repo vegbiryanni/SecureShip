@@ -9,8 +9,10 @@ resource "aws_ecr_repository" "application" {
     scan_on_push = true
   }
 
+  # KMS encryption with the AWS-managed aws/ecr key (no kms_key specified): no monthly
+  # customer-managed-key fee, and push/pull callers need no extra KMS IAM permissions.
   encryption_configuration {
-    encryption_type = "AES256"
+    encryption_type = "KMS"
   }
 
   tags = {

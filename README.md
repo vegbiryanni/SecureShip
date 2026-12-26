@@ -1,96 +1,120 @@
 # SecureShip
 
-SecureShip is a reproducible DevSecOps pipeline example. Jenkins runs Terraform validation, mocked-provider Terraform tests, TFLint, Checkov IaC policy checks, and Trivy scans on unprivileged agents, then builds the image and records its digest and a CycloneDX SBOM. Only after all gates pass does a separate publisher agent receive the scanned image artifact, verify its digest, and publish an immutable commit-tagged container to Amazon ECR. Terraform creates the ECR repository and a least-privilege EC2 instance role for the dedicated publisher agent.
+**Container security and delivery with Jenkins, Terraform and Amazon ECR**
 
-**Deployment status:** this project has not been deployed, and the Jenkinsfile has not been executed as a Jenkins build. No AWS account, Jenkins controller, agent, or credentials were supplied. On 2026-12-26, local validation passed: Terraform format, readonly initialization, validation, and 5 Terraform tests (36 assertions) passed; TFLint reported 0 issues; Checkov passed (33 passed / 0 failed / 0 skipped); the Trivy filesystem scan passed; the image built; the Trivy image scan passed with 0 HIGH/CRITICAL findings; a CycloneDX SBOM and image digest were produced; and the container smoke test passed. The Jenkinsfile passed the Jenkins 2.580.3 declarative linter, and all non-publishing shell stage blocks were executed locally through Git Bash; the ECR publish block was syntax-checked only. See [validation notes](docs/validation.md) for versions, exact results, and what remains unverified.
+SecureShip separates the work of building a container from the authority to publish it. Jenkins checks the infrastructure and source, builds the image, scans it and generates a software bill of materials (SBOM). For trusted builds on `main`, a dedicated publisher loads the scanned image, checks its identity and pushes it to Amazon ECR under the Git commit SHA.
+
+[Architecture](#architecture) · [Security gates](#security-gates) · [Validation results](#validation-results) · [Run the checks](#run-the-checks) · [Configure publishing](#configure-publishing)
 
 ## Architecture
 
-![SecureShip pipeline architecture](docs/architecture.svg)
-
-```text
-Git push / pull request
-        |
-        v
-Jenkins on dedicated disposable agents (no static AWS keys)
-        |
-        +-- Preflight: Terraform version matches .terraform-version; tool versions
-        +-- Terraform fmt / init -backend=false -lockfile=readonly / validate
-        +-- Terraform test: mocked-provider tests for ECR, lifecycle, and IAM
-        +-- TFLint: AWS ruleset lint
-        +-- Checkov: Terraform checks; any failed check blocks the pipeline
-        +-- Trivy filesystem: HIGH/CRITICAL vulnerability, misconfiguration, or secret blocks
-        +-- Docker build
-        +-- Trivy image: HIGH/CRITICAL vulnerability or misconfiguration blocks
-        +-- Generate CycloneDX SBOM, record image digest and tag, archive artifacts
-        +-- Publish only for trusted main (not a pull request): transfer image to the
-            publisher agent, verify the loaded digest, and push the commit-SHA tag to ECR
+```mermaid
+flowchart TD
+    Git["Git commit or pull request"] --> Checks
+    subgraph Build["Build and scan agents"]
+        Checks["Terraform tests and TFLint"] --> Policy["Checkov and Trivy source scan"]
+        Policy --> Image["Docker build and Trivy image scan"]
+        Image --> Bundle["Save image, ID and commit tag"]
+    end
+    Bundle --> Archive["Archive SBOM, image ID and tag"]
+    Archive -->|"Trusted main build only"| Verify
+    subgraph Publisher["Dedicated publisher agent"]
+        Verify["Load image and compare IDs"] --> Push["Authenticate and push"]
+    end
+    Push --> ECR["Amazon ECR · immutable tags"]
+    classDef check fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef publish fill:#ccfbf1,stroke:#0f766e,color:#134e4a
+    classDef registry fill:#ede9fe,stroke:#7c3aed,color:#3b0764
+    class Checks,Policy,Image,Bundle check
+    class Verify,Push publish
+    class ECR registry
 ```
 
-The AWS integration publishes a scanned artifact to ECR. SecureShip does not provision a runtime service or claim to deploy a running application. A consumer can connect the image to an independently reviewed ECS/EKS deployment stage with separate deployment permissions.
+The [Jenkinsfile](Jenkinsfile) evaluates the branch and change-request conditions before allocating the publisher. Pull requests can exercise the build and scan stages while the ECR role stays on a separate EC2 instance.
 
-## Repository contents
+### What crosses the agent boundary
 
-- `Jenkinsfile`: declarative pipeline with fail-closed gates, Terraform version assertion, readonly lockfile initialization, Terraform tests, TFLint, SBOM and digest artifacts, and trusted-`main`-only publishing.
-- `app/`, `Dockerfile`, `nginx.conf`: minimal static sample service, non-root container on port 8080, health check, and explicitly versioned base image.
-- `infra/`: ECR repository (immutable tags, scan-on-push, KMS encryption with the AWS-managed `aws/ecr` key, lifecycle retention), dedicated publisher EC2 instance profile / instance role, and pinned provider checksums in `.terraform.lock.hcl` (verified for `linux_amd64` and `windows_amd64`).
-- `infra/tests/secureship.tftest.hcl`: mocked-provider Terraform tests for repository hardening, lifecycle retention, parameter validation, and IAM trust/permission statements.
-- `.tflint.hcl`: TFLint configuration with the AWS ruleset pinned to 0.50.0.
-- `docs/security-policy.md`: gate thresholds and exception policy.
-- `docs/ci-threat-model.md`: CI trust boundaries, threats, mitigations, and residual risks.
-- `docs/iam-policy.md`: permissions, trust assumptions, and agent hardening requirements.
-- `docs/setup.md`: prerequisites, configuration, execution, cost/state notes, and cleanup.
-- `docs/validation.md`: measured local results and unverified areas.
-- `.terraform-version`: pinned Terraform CLI version (1.16.5).
-- `.checkov.yaml`: explicit Terraform framework scan configuration.
+| Artifact | Purpose |
+| --- | --- |
+| `image.tar` | Transfers the image produced by the build stage so the publisher can load it directly. |
+| `image-digest.txt` | Records Docker's local image ID at build time. A mismatch after `docker load` stops publication. |
+| `image-tag.txt` | Carries the source commit SHA used as the immutable ECR tag. |
+| `sbom.cdx.json` | Lists the image components in CycloneDX format. Jenkins archives it alongside the image ID and tag. |
+
+The ID comparison checks the transfer between agents. The registry manifest digest is a separate identifier for downstream deployments. Because the image and ID travel together, this check relies on the integrity of the Jenkins controller and artifact storage. The [CI threat model](docs/ci-threat-model.md) covers these trust assumptions.
 
 ## Security gates
 
-| Stage | Gate |
+A failing command stops the pipeline. The [security policy](docs/security-policy.md) defines thresholds and the review process for time-limited exceptions.
+
+| Stage | Required outcome |
 | --- | --- |
-| Preflight | Terraform version must exactly match `.terraform-version`; required tools must run. |
-| Terraform validation | `terraform fmt -check -recursive`, init without a backend with `-lockfile=readonly`, `terraform validate`, and `terraform test` must all succeed. |
-| TFLint | `tflint --init` and recursive lint with the pinned AWS ruleset must succeed with no issues. |
-| Checkov | Terraform framework scan; any failed policy or scanner error fails the stage. No checks are skipped in project configuration. |
-| Trivy filesystem | HIGH or CRITICAL vulnerabilities, misconfigurations, or secrets fail. |
-| Trivy image | HIGH or CRITICAL vulnerabilities or misconfigurations fail. Unfixed findings are not exempted. |
-| Artifacts | After the image scan passes, Jenkins generates a CycloneDX SBOM and records the image digest and tag as fingerprinted build artifacts. |
-| Publish | Runs only after every gate and image build succeeds, only for branch `main`, and never for a change request. The publisher verifies the loaded image digest before pushing the source commit SHA tag. |
+| **1. Preflight** | Terraform matches [the pinned version](.terraform-version). TFLint, Checkov, Trivy and Docker respond to version checks. |
+| **2. Terraform validation** | Formatting, initialization with the provider lock file in read-only mode, validation, mocked-provider tests and recursive TFLint checks pass. |
+| **3. Infrastructure policy** | Checkov completes the Terraform scan with zero failed policies. |
+| **4. Source scan** | Trivy finds no HIGH or CRITICAL vulnerabilities, misconfigurations or secrets in the scanned files. |
+| **5. Build and scan** | The Docker build succeeds, the image passes the HIGH and CRITICAL vulnerability and misconfiguration checks, and Jenkins saves the artifacts. |
+| **6. Publish to ECR** | Only `main` builds qualify. Jenkins skips this stage for change requests. The publisher checks the AWS account, registry configuration and loaded image ID before pushing. |
 
-Thresholds are intentionally strict and may require remediation or a documented, time-limited policy change when upstream dependencies have findings. Do not lower thresholds silently or add blanket scanner suppressions. See [security policy](docs/security-policy.md) and the [CI threat model](docs/ci-threat-model.md).
+## Validation results
 
-## Quick start
+The [December 26, 2026 validation record](docs/validation.md) documents the local test environment, scanner versions, commands and scope of each check.
 
-Read [setup instructions](docs/setup.md) before provisioning. At minimum, install Terraform 1.16.5, TFLint, Checkov, Trivy, Docker, AWS CLI v2, and a Jenkins agent with those tools available. Install the Jenkins Pipeline, Timestamper, and Workspace Cleanup plugins. Configure the publisher agent with the Terraform-created EC2 instance profile and Jenkins with `AWS_REGION`, `AWS_ACCOUNT_ID`, and `ECR_REPOSITORY_URL` environment variables from Terraform outputs. Do not store AWS access keys in Jenkins credentials or the repository.
+| Check | Recorded result |
+| --- | --- |
+| Terraform and TFLint | 5 mocked-provider test runs passed with 36 assertions. TFLint reported 0 issues. |
+| Checkov | 33 passed, 0 failed, 0 skipped |
+| Trivy | 0 HIGH or CRITICAL findings in the filesystem and image scans |
+| Image transfer and SBOM | Docker preserved the image ID through save and load. The CycloneDX inventory listed 72 components. |
+| Container smoke test | HTTP 200, healthy container, NGINX running as UID 101 |
+| Jenkinsfile | Declarative lint passed. Local execution passed for the shell commands in stages 1–5. The publish script passed a shell syntax check. |
 
-For local, no-AWS validation from this directory:
+### Fixing 19 HIGH findings
+
+The initial scan of `nginx:1.30.8-alpine3.24` flagged 19 HIGH vulnerabilities in packages including BusyBox, OpenSSL libraries and libxml2. The [Dockerfile](Dockerfile) moved to `nginx:1.30.9-alpine3.24` and applies Alpine package updates during the build. The recorded rescan found **zero HIGH or CRITICAL vulnerabilities** with the original severity threshold.
+
+## Run the checks
+
+From the repository root, use Terraform **1.16.5**, TFLint, Checkov, Trivy and Docker. The [setup guide](docs/setup.md) covers prerequisites and agent configuration. Scanner results can change as vulnerability databases and package versions change.
+
+### Infrastructure and source
 
 ```sh
 terraform -chdir=infra fmt -check -recursive
 terraform -chdir=infra init -backend=false -input=false -lockfile=readonly
 terraform -chdir=infra validate
 terraform -chdir=infra test
-tflint --init
-tflint --recursive
+tflint --init --config="$PWD/.tflint.hcl"
+tflint --recursive --config="$PWD/.tflint.hcl"
 checkov -d infra --framework terraform --config-file .checkov.yaml
-trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .git --skip-dirs infra/.terraform .
-docker build -t secureship:local .
-trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 secureship:local
-trivy image --format cyclonedx --output sbom.cdx.json secureship:local
+trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 \
+  --skip-dirs .git --skip-dirs infra/.terraform .
 ```
 
-These commands were run locally on 2026-12-26 with the results recorded in [validation notes](docs/validation.md). Static checks, mocked-provider tests, and a local container run cannot prove IAM runtime behavior, Jenkins agent isolation, registry availability, or a successful AWS push.
+The [Terraform tests](infra/tests/secureship.tftest.hcl) check ECR settings, lifecycle retention, input validation, the EC2 trust policy and the publisher's allowed actions.
 
-## Boundaries
+### Image and software inventory
 
-- No AWS resources have been created by this deliverable.
-- ECR charges for stored image data and requests; the instance role itself has no hourly cost, but the Jenkins EC2 agents do. The repository uses the AWS-managed `aws/ecr` key, not a customer-managed key; review current regional pricing before deployment. See [setup and operations](docs/setup.md#costs-state-and-cleanup).
-- Terraform uses local state by default. For shared or production use, configure an encrypted, access-controlled remote backend with locking before applying. Keep state out of source control and restrict who can read it. Pipeline Terraform initialization uses `-backend=false` and never reads or writes remote state.
-- The EC2 agent trust policy is for EC2. Attach the generated instance profile only to a dedicated, isolated agent. Never use this role on an internet-facing Jenkins controller or an agent that runs untrusted jobs.
-- A Jenkinsfile cannot secure an unsafe Jenkins controller, plugin set, agent, or Docker daemon. Keep controllers and agents patched, restrict job configuration and credentials, use isolated ephemeral agents, configure branch-source trust so untrusted pull requests cannot replace the trusted Jenkinsfile or reach the publisher label, and protect `main` with reviewed changes. See the [CI threat model](docs/ci-threat-model.md).
-- Image tags are immutable, and ECR lifecycle rules remove older images beyond the configured retention count. Promote by digest in downstream deployment workflows. This example does not sign images or produce a verifiable build-provenance attestation.
-- The Terraform lock file contains checksums for `linux_amd64` and `windows_amd64`. Regenerate it with additional platforms if your Jenkins agents use a different architecture.
+```sh
+docker build --pull -t secureship:local .
+trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 secureship:local
+trivy image --format cyclonedx --output sbom.cdx.json secureship:local
+docker image inspect --format '{{.Id}}' secureship:local
+```
 
-## License
+To try the [sample service](app/index.html), run the container in the foreground, open `http://127.0.0.1:8080/` and press Ctrl+C in the terminal when finished.
 
-MIT; see [LICENSE](LICENSE).
+```sh
+docker run --rm -p 127.0.0.1:8080:8080 secureship:local
+```
+
+## Configure publishing
+
+The [Terraform configuration](infra/main.tf) defines an ECR repository with immutable tags, scan-on-push, KMS encryption and a default retention limit of 20 images. It also defines the EC2 instance profile and [publisher permissions](docs/iam-policy.md). A separate release workflow can use the published image for an application deployment.
+
+1. **Provision the registry and role.** Follow the [setup guide](docs/setup.md). Review storage and agent costs, protect Terraform state and configure a locked, encrypted backend for shared environments.
+2. **Separate the agents.** Assign build jobs to `secureship-unprivileged`. Attach the instance profile only to the dedicated `secureship-publisher` EC2 agent. Keep Docker daemons separate and use the instance role for temporary credentials.
+3. **Protect the pipeline.** Require reviews on `main`, use a trusted Jenkinsfile for pull requests and restrict access to the publisher agent. Configure the Pipeline, Timestamper and Workspace Cleanup plugins.
+4. **Set the target.** Set `AWS_REGION` to the repository region. Populate `AWS_ACCOUNT_ID` and `ECR_REPOSITORY_URL` from the [Terraform outputs](infra/outputs.tf). Keep static AWS keys out of the repository and Jenkins credentials.
+
+[Setup and cleanup](docs/setup.md#costs-state-and-cleanup) · [CI threat model](docs/ci-threat-model.md) · [Security policy](docs/security-policy.md) · [MIT license](LICENSE)

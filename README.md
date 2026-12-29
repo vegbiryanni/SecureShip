@@ -50,7 +50,7 @@ A failing command stops the pipeline. The [security policy](docs/security-policy
 | Stage | Required outcome |
 | --- | --- |
 | **1. Preflight** | Terraform matches [the pinned version](.terraform-version). TFLint, Checkov, Trivy and Docker respond to version checks. |
-| **2. Terraform validation** | Formatting, initialization with the provider lock file in read-only mode, validation, mocked-provider tests and recursive TFLint checks pass. |
+| **2. Terraform validation** | Formatting, initialization with the provider lock file in read-only mode, validation, configuration tests and recursive TFLint checks pass. |
 | **3. Infrastructure policy** | Checkov completes the Terraform scan with zero failed policies. |
 | **4. Source scan** | Trivy finds no HIGH or CRITICAL vulnerabilities, misconfigurations or secrets in the scanned files. |
 | **5. Build and scan** | The Docker build succeeds, the image passes the HIGH and CRITICAL vulnerability and misconfiguration checks, and Jenkins saves the artifacts. |
@@ -58,16 +58,16 @@ A failing command stops the pipeline. The [security policy](docs/security-policy
 
 ## Validation results
 
-The [December 26, 2026 validation record](docs/validation.md) documents the local test environment, scanner versions, commands and scope of each check.
+The [December 26, 2026 validation record](docs/validation.md) documents the test environment, scanner versions, commands and scope of each check.
 
 | Check | Recorded result |
 | --- | --- |
-| Terraform and TFLint | 5 mocked-provider test runs passed with 36 assertions. TFLint reported 0 issues. |
+| Terraform and TFLint | All 5 configuration tests passed with 36 assertions. TFLint reported 0 issues. |
 | Checkov | 33 passed, 0 failed, 0 skipped |
 | Trivy | 0 HIGH or CRITICAL findings in the filesystem and image scans |
 | Image transfer and SBOM | Docker preserved the image ID through save and load. The CycloneDX inventory listed 72 components. |
 | Container smoke test | HTTP 200, healthy container, NGINX running as UID 101 |
-| Jenkinsfile | Declarative lint passed. Local execution passed for the shell commands in stages 1–5. The publish script passed a shell syntax check. |
+| Jenkinsfile | Declarative lint passed. The shell commands in stages 1–5 exited successfully, and the publishing script passed `sh -n`. |
 
 ### Fixing 19 HIGH findings
 

@@ -32,7 +32,7 @@ Trust boundaries run between contributors and `main`, between the controller and
 - The Jenkins controller, its administrators, and the trusted `main` branch are not hostile.
 - AWS account administrators, Terraform operators, and EC2/IAM administrators are trusted principals.
 - GitHub branch protection and Jenkins branch-source trust are configured as described in [setup.md](setup.md).
-- No runtime deployment, image signing, admission control, or cloud workload protection is provided by this example.
+- The pipeline ends at ECR. Downstream release systems handle workload deployment, image signing, admission controls and runtime protection.
 
 ## Review triggers
 

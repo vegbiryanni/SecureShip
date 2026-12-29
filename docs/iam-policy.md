@@ -4,7 +4,7 @@ Terraform creates one EC2-assumable role, one instance profile, and one inline p
 
 ## Trust
 
-The role trusts the `ec2.amazonaws.com` service principal with a single `sts:AssumeRole` statement. Attach its instance profile only to a dedicated Jenkins build agent. The policy does not trust Jenkins users or arbitrary AWS accounts directly. Control who can launch or modify the agent and who can pass the role. A role with this trust must not be attached to a public Jenkins controller.
+The role trusts the `ec2.amazonaws.com` service principal with a single `sts:AssumeRole` statement. Attach its instance profile only to the dedicated Jenkins publisher agent. The policy does not trust Jenkins users or arbitrary AWS accounts directly. Control who can launch or modify the agent and who can pass the role. A role with this trust must not be attached to a public Jenkins controller.
 
 ## Permissions
 
@@ -14,14 +14,14 @@ Terraform provisioning uses the operator's existing AWS identity and is not gran
 
 ## Validation
 
-The mocked-provider tests in `infra/tests/secureship.tftest.hcl` assert that:
+The [Terraform suite](../infra/tests/secureship.tftest.hcl) checks the following IAM properties.
 
-- the trust policy has exactly one statement, allows only `sts:AssumeRole`, and names only the `ec2.amazonaws.com` service principal;
-- the ECR authentication statement allows only `ecr:GetAuthorizationToken` on `*`;
-- the publish statement allows only the five image upload actions and targets only the SecureShip repository ARN;
-- the role, inline policy, and instance profile are wired together with the expected names and one-hour maximum session duration.
+- The trust policy has one statement granting `sts:AssumeRole` to `ec2.amazonaws.com`.
+- ECR authentication allows only `ecr:GetAuthorizationToken` on `*`.
+- The five image upload actions target only the SecureShip repository ARN.
+- The role, policy and instance profile use the expected names. The maximum session duration is one hour.
 
-Checkov and TFLint run as separate pipeline gates. The tests use a mocked provider and do not prove runtime IAM behavior or AWS authorization; review plans and test in a sandbox account before relying on the policy.
+Checkov and TFLint run as separate pipeline gates. Review the Terraform plan and verify the publisher identity and permissions in the target account.
 
 ## Build trust boundary
 

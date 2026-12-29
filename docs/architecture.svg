@@ -51,6 +51,6 @@
   <text class="small" x="40" y="500">EC2 agent instance profile</text>
   <line class="dashed" x1="270" y1="452" x2="460" y2="452"/>
   <text class="small" x="480" y="455" font-weight="bold">AWS role access is limited to ECR upload actions</text>
-  <text class="small" x="480" y="480">This example publishes a scanned image; it does not provision or deploy a running service.</text>
+  <text class="small" x="480" y="480">The publisher checks the image ID and pushes the commit tag to ECR.</text>
   <text class="small" x="40" y="540" fill="#475569">Any failed security gate blocks publication.</text>
 </svg>

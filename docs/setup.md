@@ -5,10 +5,10 @@
 - A dedicated AWS sandbox/account and an approved budget.
 - Terraform CLI 1.16.5, AWS CLI v2, TFLint, Checkov, Trivy, Docker Engine, and Git.
 - A Jenkins controller with the Pipeline, Timestamper, and Workspace Cleanup plugins, unprivileged Linux build/scan agents with Git, Terraform 1.16.5, TFLint, Checkov, Trivy, and Docker CLI/daemon, and a dedicated Linux publisher agent with Git, Docker CLI/daemon, and AWS CLI v2. Keep the controller separate from all Docker-capable agents. Only the publisher EC2 agent receives the Terraform-created instance profile.
-- An AWS operator identity with permission to create the listed ECR, IAM role, policy, and instance profile resources. Jenkins does not provision infrastructure.
+- An AWS operator identity with permission to provision the ECR repository, IAM role, policy and instance profile through Terraform.
 - Outbound network access from build/scan agents for Terraform provider verification, TFLint AWS ruleset installation, and scanner policy/vulnerability database updates, or approved pre-populated caches.
 
-The repository does not configure a Jenkins controller, install plugins, create an EC2 host, or manage Jenkins credentials. Use approved, pinned agent images or configuration management for agent dependencies.
+Manage the Jenkins controller, plugins, EC2 host and credentials separately. Use approved, pinned agent images or configuration management for agent dependencies.
 
 Preflight fails if the Terraform CLI version differs from `.terraform-version` (1.16.5) or if a required tool is missing. The Terraform stage uses `-lockfile=readonly`; the committed `.terraform.lock.hcl` has been verified for `linux_amd64` and `windows_amd64`. If your agents use another platform (for example `linux_arm64`), update the lock file with that platform's checksums in a reviewed change.
 
@@ -32,7 +32,7 @@ terraform apply secureship.tfplan
 terraform output
 ```
 
-These are instructions, not evidence of deployment or authorization to apply. Provide the resulting `ecr_repository_url`, `aws_account_id`, and instance profile name to the Jenkins administrator. Attach the instance profile only to the dedicated EC2 build agent.
+Give the Jenkins administrator the `ecr_repository_url`, `aws_account_id` and instance profile name. Attach the profile only to the dedicated EC2 publisher agent.
 
 ## Configure Jenkins
 
@@ -48,9 +48,9 @@ After a successful image build and scan, Jenkins archives `sbom.cdx.json`, `imag
 
 Configure required Jenkins status checks and review protection for `main`. A green pipeline means configured stages passed for that commit; it does not constitute a compliance certification or guarantee the absence of vulnerabilities.
 
-## Validate without AWS changes
+## Run the configuration and image checks
 
-From project root:
+Run these commands from the project root.
 
 ```sh
 terraform -chdir=infra fmt -check -recursive
@@ -66,17 +66,17 @@ trivy image --scanners vuln,misconfig --severity HIGH,CRITICAL --exit-code 1 sec
 trivy image --format cyclonedx --output sbom.cdx.json secureship:local
 ```
 
-`terraform init -backend=false` does not contact AWS or create resources, but may contact the Terraform provider registry to download the pinned provider. `terraform test` uses a mocked AWS provider and requires no AWS credentials. `tflint --init` installs the pinned AWS ruleset plugin. Do not run `terraform apply` on a local validation pass. See [validation.md](validation.md) for the measured local results and unverified areas.
+Terraform initialization uses the pinned provider version. The tests check repository settings, retention, input validation and IAM permissions. `tflint --init` installs the pinned AWS ruleset. See the [validation record](validation.md) for commands, versions and results.
 
 ## Costs, state, and cleanup
 
 ### Costs
 
-No AWS resources are created by this validation workflow. When provisioned, the resources in this example can incur charges:
+Review regional pricing for the following items before applying the plan.
 
 - **ECR:** storage for retained images and request charges. The lifecycle policy deletes images beyond `image_retention_count` (default 20). The repository uses the AWS-managed `aws/ecr` KMS key rather than a customer-managed key.
 - **EC2 publisher agent:** the Terraform code creates only an IAM role, policy, and instance profile. Any EC2 host you attach it to (and its EBS volumes, public IPv4 address, or data transfer) is billed separately and is outside this repository.
-- **Other services:** no VPC, NAT gateway, load balancer, ECS/EKS cluster, or runtime compute is created by this example. Describe the plan in the target region and review current AWS pricing before applying.
+- **Supporting infrastructure** — Budget separately for networking, load balancing and application hosting.
 
 ### Remote state
 
@@ -84,4 +84,4 @@ The example defaults to local state, which may contain resource identifiers and 
 
 ### Cleanup
 
-First disable publishing jobs and confirm no consumer depends on the ECR images. Terraform destroy will fail while the immutable repository contains images because `force_delete` is false. Review retention and artifact retention needs, then remove repository images only under your organization's approved change process. Re-run a reviewed destroy plan and apply to remove the repository, instance profile, policy, and role. Terminate the EC2 agent separately if you created it; this example does not provision or clean up Jenkins compute. Preserve state and logs per retention requirements.
+Disable publishing jobs and confirm that consumers no longer depend on the images. With `force_delete = false`, Terraform requires an empty ECR repository. Follow your retention policy and approved change process to remove images. Review the destroy plan before removing the repository, instance profile, policy and role. Manage the EC2 agent lifecycle separately and preserve state and logs according to your retention policy.

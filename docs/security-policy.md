@@ -3,7 +3,7 @@
 ## Blocking thresholds
 
 - Preflight fails if the installed Terraform version does not exactly match `.terraform-version`, or if a required tool is unavailable.
-- Terraform format, readonly initialization (`-lockfile=readonly`), validation, or tests block the run. Tests use a mocked AWS provider and cover repository hardening, lifecycle retention, variable validation, and IAM trust/permission statements.
+- Terraform format, readonly initialization (`-lockfile=readonly`), validation, or tests block the run. Configuration tests cover repository hardening, lifecycle retention, variable validation, and IAM trust/permission statements.
 - TFLint plugin initialization and recursive linting with the pinned AWS ruleset must succeed with no issues.
 - Checkov scans the Terraform directory with the Terraform framework. Failed checks and scanner errors block the run. The repository configuration disables external module downloads and does not define skipped checks.
 - Trivy filesystem scan includes vulnerability, misconfiguration, and secret scanners. HIGH and CRITICAL results fail the run. Trivy's nonzero exit on scanner errors also fails the run.

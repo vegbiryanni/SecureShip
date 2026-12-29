@@ -1,21 +1,34 @@
-mock_provider "aws" {
-  mock_data "aws_caller_identity" {
-    defaults = {
-      account_id = "123456789012"
-      arn        = "arn:aws:iam::123456789012:user/test"
-      user_id    = "AIDAEXAMPLE"
-    }
-  }
+provider "aws" {
+  region                      = "us-east-1"
+  access_key                  = "terraform-test"
+  secret_key                  = "terraform-test"
+  skip_credentials_validation = true
+  skip_metadata_api_check     = true
+  skip_requesting_account_id  = true
+}
 
-  mock_data "aws_iam_policy_document" {
-    defaults = {
-      json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}"
-    }
+override_data {
+  target = data.aws_caller_identity.current
+  values = { account_id = "123456789012" }
+}
+
+override_resource {
+  target          = aws_ecr_repository.application
+  override_during = plan
+  values = {
+    arn            = "arn:aws:ecr:us-east-1:123456789012:repository/secureship-application"
+    repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com/secureship-application"
   }
 }
 
+override_resource {
+  target          = aws_iam_role.jenkins_agent
+  override_during = plan
+  values          = { id = "secureship-jenkins-agent" }
+}
+
 run "defaults_create_hardened_repository_and_publisher_role" {
-  command = apply
+  command = plan
 
   assert {
     condition     = aws_ecr_repository.application.name == "secureship-application"
@@ -153,7 +166,7 @@ run "custom_prefix_and_retention_are_applied" {
 }
 
 run "iam_policy_statements_are_scoped" {
-  command = apply
+  command = plan
 
   assert {
     condition     = length(data.aws_iam_policy_document.agent_trust.statement) == 1

@@ -22,11 +22,15 @@ def ref = System.getenv('SOURCE_SHA')
 def out = new File(System.getenv('CAPTURE'))
 def root = new File(System.getenv('SHORT_HOME'))
 def job = j.createProject(WorkflowJob, 'SecureShip-review')
-def scm = new GitSCM('https://github.com/vegbiryanni/SecureShip.git')
-scm.setBranches([new BranchSpec(ref)])
+def scm = new GitSCM(
+  GitSCM.createRepoList('https://github.com/vegbiryanni/SecureShip.git', null),
+  [new BranchSpec(ref)], null, null, [])
+
 job.setDefinition(new CpsScmFlowDefinition(scm, 'Jenkinsfile'))
 job.save()
+new File(root, 'ready').text='ready'
 Thread.start {
+  def context = hudson.security.ACL.as2(hudson.security.ACL.SYSTEM2)
   try {
     def results = []
     ['rejected','accepted'].each { kind ->
@@ -37,8 +41,11 @@ Thread.start {
       }
       def run = job.scheduleBuild2(0).get()
       def lines = run.getLog(3000).collect { it.replaceAll(/\u001B\[[;\d]*m/, '') }
-      def keep = lines.findAll { it =~ /(Checking out Revision|\[Pipeline\] \{ \(|Terraform version mismatch|Terraform 1\.16|Terraform v|TFLint version|Version: 0\.|Success!|Passed checks:|skipped due to when conditional|Archiving artifacts|Finished:|ERROR: script returned exit code|Stashed [0-9]+ file)/ }
+      def keep = lines.findAll { it =~ /(Checking out Revision|\[Pipeline\] \{ \(|Terraform version mismatch|Terraform 1\.16|Terraform v|TFLint version|Version: 0\.|Success!|Passed checks:|skipped due to when conditional|Archiving artifacts|Finished:|ERROR: script returned exit code|Failed checks:|Total: [0-9]+ |Stashed [0-9]+ file)/ }
       new File(out, kind+'.txt').text = keep.join('\n')+'\n'
+      if (kind=='accepted' && run.result.toString()!='SUCCESS') {
+        lines.findAll { it =~ /FATAL:|Exception:|not found|ERROR: Couldn't find|[Ee]rror loading|error: failed to solve|Error: (Failed|Invalid|Unable)/ }.take(8).each { System.err.println(it.take(250)) }
+      }
       def artifacts = run.artifacts.collect { it.relativePath }
       results << [job:job.name, number:run.number, started:run.getTime().toInstant().toString(), duration_ms:run.duration, result:run.result.toString(), source:ref, artifacts:artifacts, jenkins:Jenkins.VERSION]
       new File(out,'builds.json').text=JsonOutput.prettyPrint(JsonOutput.toJson(results))
@@ -58,5 +65,7 @@ Thread.start {
   } catch(Throwable t) {
     t.printStackTrace()
     new File(root,'error').text=t.class.name
+  } finally {
+    context.close()
   }
 }

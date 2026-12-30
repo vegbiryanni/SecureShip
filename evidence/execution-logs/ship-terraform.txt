@@ -1,0 +1,10 @@
+tests\secureship.tftest.hcl... in progress
+  run "defaults_create_hardened_repository_and_publisher_role"... pass
+  run "custom_prefix_and_retention_are_applied"... pass
+  run "iam_policy_statements_are_scoped"... pass
+  run "invalid_name_prefix_is_rejected"... pass
+  run "invalid_retention_count_is_rejected"... pass
+tests\secureship.tftest.hcl... tearing down
+tests\secureship.tftest.hcl... pass
+
+Success! 5 passed, 0 failed.

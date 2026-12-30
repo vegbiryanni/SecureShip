@@ -1,5 +1,7 @@
 # SecureShip
 
+**[Test evidence · Jenkins builds, container health, SBOM and scan comparison](evidence/README.md)**
+
 **Container security and delivery with Jenkins, Terraform and Amazon ECR**
 
 SecureShip separates the work of building a container from the authority to publish it. Jenkins checks the infrastructure and source, builds the image, scans it and generates a software bill of materials (SBOM). For trusted builds on `main`, a dedicated publisher loads the scanned image, checks its identity and pushes it to Amazon ECR under the Git commit SHA.

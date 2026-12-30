@@ -1,0 +1,10 @@
+{
+  "dockerfile_commit": "a5e8a64d8039f1fa682522e0185224cfee9e8661",
+  "image": "sha256:5cf77c1b4ee2a9ecfa64a73e34ab52d2478b24410c32971a0f0af90a640a0480",
+  "created": "2026-12-30T05:59:37.018452893Z",
+  "trivy": {
+    "Version": "0.77.0"
+  },
+  "severity": {},
+  "findings": []
+}

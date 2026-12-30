@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?><testsuites>
+  <testsuite name="tests\secureship.tftest.hcl" tests="5" skipped="0" failures="0" errors="0">
+    <testcase name="defaults_create_hardened_repository_and_publisher_role" classname="tests\secureship.tftest.hcl" time="0.0354023" timestamp="2026-12-30T05:52:32Z"></testcase>
+    <testcase name="custom_prefix_and_retention_are_applied" classname="tests\secureship.tftest.hcl" time="0.0143156" timestamp="2026-12-30T05:52:32Z"></testcase>
+    <testcase name="iam_policy_statements_are_scoped" classname="tests\secureship.tftest.hcl" time="0.0159725" timestamp="2026-12-30T05:52:32Z"></testcase>
+    <testcase name="invalid_name_prefix_is_rejected" classname="tests\secureship.tftest.hcl" time="0.0161218" timestamp="2026-12-30T05:52:32Z"></testcase>
+    <testcase name="invalid_retention_count_is_rejected" classname="tests\secureship.tftest.hcl" time="0.0109663" timestamp="2026-12-30T05:52:32Z"></testcase>
+  </testsuite>
+</testsuites>

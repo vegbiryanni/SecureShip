@@ -1,0 +1,21 @@
+Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[Pipeline] { (Preflight)
+[2026-12-30T05:58:41.030Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[2026-12-30T05:58:41.349Z] Terraform 1.16.5 matches .terraform-version
+[2026-12-30T05:58:41.600Z] Terraform v1.16.5
+[2026-12-30T05:58:41.600Z] TFLint version 0.66.0
+[2026-12-30T05:58:45.381Z] Version: 0.77.0
+[Pipeline] { (Terraform validation)
+[2026-12-30T05:58:46.133Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[2026-12-30T05:58:57.193Z] Success! The configuration is valid.
+[2026-12-30T05:58:59.306Z] Success! 5 passed, 0 failed.
+[Pipeline] { (IaC security gate)
+[2026-12-30T05:59:01.559Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[2026-12-30T05:59:04.342Z] Passed checks: 34, Failed checks: 0, Skipped checks: 0
+[Pipeline] { (Source security gate)
+[2026-12-30T05:59:04.905Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[Pipeline] { (Build and scan image)
+[2026-12-30T05:59:13.222Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[2026-12-30T05:59:24.135Z] Stashed 3 file(s)
+[2026-12-30T05:59:24.146Z] Archiving artifacts
+Finished: SUCCESS

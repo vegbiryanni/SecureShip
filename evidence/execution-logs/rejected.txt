@@ -1,0 +1,6 @@
+Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[Pipeline] { (Preflight)
+[2026-12-30T05:58:38.696Z] Checking out Revision a5e8a64d8039f1fa682522e0185224cfee9e8661 (detached)
+[2026-12-30T05:58:39.040Z] Terraform version mismatch: expected 1.16.5, found 1.16.4
+ERROR: script returned exit code 1
+Finished: FAILURE

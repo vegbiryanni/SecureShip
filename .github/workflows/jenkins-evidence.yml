@@ -1,0 +1,55 @@
+name: SecureShip Jenkins evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/jenkins-evidence.yml', 'evidence/scripts/**']
+permissions:
+  contents: read
+jobs:
+  jenkins:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.66.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install versioned tools
+        run: |
+          python -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install -q checkov==3.4.17
+          echo "$RUNNER_TEMP/checks/bin" >> "$GITHUB_PATH"
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          echo "$PWD" >> "$GITHUB_PATH"
+          for v in 1.16.4 1.16.5; do
+            name="terraform_${v}_linux_amd64.zip"
+            curl --retry 3 -fsSLO "https://releases.hashicorp.com/terraform/$v/$name"
+            curl --retry 3 -fsSL "https://releases.hashicorp.com/terraform/$v/terraform_${v}_SHA256SUMS" | grep -F "$name" | sha256sum -c -
+            unzip -qp "$name" terraform > "terraform-$v"
+            chmod +x "terraform-$v"
+          done
+          url=https://github.com/aquasecurity/trivy/releases/download/v0.77.0
+          curl -fsSLO --retry 3 "$url/trivy_0.77.0_Linux-64bit.tar.gz"
+          curl -fsSL --retry 3 "$url/trivy_0.77.0_checksums.txt" | grep -F 'trivy_0.77.0_Linux-64bit.tar.gz' | sha256sum -c -
+          tar xzf trivy_0.77.0_Linux-64bit.tar.gz trivy
+      - name: Run two Jenkins builds and compare images
+        run: bash evidence/scripts/jenkins.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secureship-reports
+          path: capture/
+          retention-days: 14
+          if-no-files-found: warn

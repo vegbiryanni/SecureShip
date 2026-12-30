@@ -5,10 +5,10 @@ export LANG=C.UTF-8
 out="$RUNNER_TEMP/results"
 if [[ $# == 0 ]]; then
   trap 'test ! -e "$RUNNER_TEMP/problem" || cat "$RUNNER_TEMP/problem"' EXIT
-  for spec in checkov:23 tflint:17 trivy-fs:34 trivy-image:28; do
+  for spec in checkov:23 tflint:17 trivy-fs:36 trivy-image:28; do
     tool=${spec%:*}
     echo "Running $tool"
-    xterm -fa 'DejaVu Sans Mono' -fs 14 -geometry "108x${spec#*:}" -b 20 \
+    xterm -xrm 'XTerm*color4: #8fbfff' -xrm 'XTerm*color12: #a0c4ff' -fa 'DejaVu Sans Mono' -fs 14 -geometry "108x${spec#*:}" -b 20 \
       -bg '#101822' -fg '#e4edf5' -xrm 'XTerm*allowTitleOps: false' \
       -e bash "$0" "$tool"
     test -s "$out/$tool.png"
@@ -24,7 +24,7 @@ result="$out/$tool.json"
 set -E
 trap 'echo "Failed: $tool at line $LINENO" > "$RUNNER_TEMP/problem"' ERR
 run() {
-  printf '\033[1;36m$ %s\033[0m\n' "$*" >&2
+  printf '\033[1;36m$ %s\033[0m\n' "$*" | fold -sw 104 >&2
   "$@"
 }
 printf '\033[1;37m%s\033[0m   %s   %s UTC\n\n' "$(basename "$PWD")" "$(git rev-parse --short=12 HEAD)" "$(date -u '+%Y-%m-%d %H:%M:%S')"

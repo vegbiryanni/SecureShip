@@ -19,7 +19,7 @@ if re.search(r'[\w.+-]+@[\w.-]+\.[a-zA-Z]+', data):
 print('CycloneDX', bom['specVersion'], 'components', len(bom['components']))
 
 with sync_playwright() as client:
-    browser = client.chromium.launch()
+    browser = client.chromium.launch(channel='chrome')
     page = browser.new_page(viewport={'width': 1420, 'height': 880})
     base = 'http://127.0.0.1:18888'
     page.goto(base + '/login')

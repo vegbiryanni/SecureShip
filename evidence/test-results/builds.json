@@ -6,9 +6,7 @@
         "duration_ms": 6031,
         "result": "FAILURE",
         "source": "a5e8a64d8039f1fa682522e0185224cfee9e8661",
-        "artifacts": [
-            
-        ],
+        "artifacts": [],
         "jenkins": "2.580.3"
     },
     {

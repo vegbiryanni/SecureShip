@@ -106,3 +106,11 @@ jq '.specVersion, (.components | length)' sbom.cdx.json
 ```
 
 The [sanitized CycloneDX 1.7 inventory](scan-reports/inventory.cdx.json) lists **72 components**. Its image ID matches the updated scan.
+
+To verify the archived image against the two committed reports from the repository root, run this check with jq. A matching pair returns `true` and exit code 0.
+
+```sh
+jq -e --slurpfile scan evidence/scan-reports/after.json '
+  any(.metadata.component.properties[]; .name == "aquasecurity:trivy:ImageID" and .value == $scan[0].image)
+' evidence/scan-reports/inventory.cdx.json
+```

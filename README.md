@@ -60,12 +60,14 @@ A failing command stops the pipeline. The [security policy](docs/security-policy
 
 ## Validation results
 
-The [December 26, 2026 validation record](docs/validation.md) documents the test environment, scanner versions, commands and scope of each check.
+**Terminal screenshots** · [Checkov](evidence/screenshots/checkov.png) · [TFLint](evidence/screenshots/tflint.png) · [Trivy source](evidence/screenshots/trivy-fs.png) · [Trivy image](evidence/screenshots/trivy-image.png)
+
+The scanner rows reflect the [December 30, 2026 rerun](evidence/README.md#scanner-terminal-results). See the [earlier validation record](docs/validation.md) for the December 26 checks.
 
 | Check | Recorded result |
 | --- | --- |
 | Terraform and TFLint | All 5 configuration tests passed with 36 assertions. TFLint reported 0 issues. |
-| Checkov | 33 passed, 0 failed, 0 skipped |
+| Checkov | 34 passed, 0 failed, 0 skipped |
 | Trivy | 0 HIGH or CRITICAL findings in the filesystem and image scans |
 | Image transfer and SBOM | Docker preserved the image ID through save and load. The CycloneDX inventory listed 72 components. |
 | Container smoke test | HTTP 200, healthy container, NGINX running as UID 101 |

@@ -4,6 +4,21 @@
 
 On December 30, 2026 UTC, Jenkins rejected the wrong Terraform version and then passed the same source with the pinned version. Trivy reported **19 HIGH findings in the earlier image and zero HIGH or CRITICAL findings in the updated image**.
 
+## Scanner terminal results
+
+[Actions run 52693282267](https://github.com/vegbiryanni/SecureShip/actions/runs/52693282267) · [Source 1ba7a59a8bee](https://github.com/vegbiryanni/SecureShip/tree/1ba7a59a8bee687a0759d8826a1c562af0c970c0) · December 30, 2026 UTC
+
+**Files** · [Workflow](../.github/workflows/scanner-terminal.yml), [capture script](terminal/scan.sh), [Checkov settings](../.checkov.yaml) and [TFLint rules](../.tflint.hcl). Checkov reads [infra](../infra/). Trivy scans the source tree, then the image built from the [Dockerfile](../Dockerfile) with `docker build --pull -t secureship:review .`.
+
+**Repeat the scans** · Open **Actions → Scanner terminal evidence → Run workflow** and choose the branch. The job runs Checkov 3.4.17, TFLint 0.66.0 with AWS ruleset 0.50.0 and Trivy 0.77.0 inside xterm. Download `scanner-results` from the completed run. Each PNG shows the command, revision, UTC time and terminal output. Trivy renders its table from the same scan that produced the JSON summary.
+
+| Scan | Result | Evidence |
+| --- | --- | --- |
+| Checkov | 34 passed, 0 failed, 0 skipped | [Terminal](screenshots/checkov.png) · [JSON](scan-reports/terminal/checkov.json) |
+| TFLint | 0 issues, 0 errors | [Terminal](screenshots/tflint.png) · [JSON](scan-reports/terminal/tflint.json) |
+| Trivy source | 0 HIGH or CRITICAL findings | [Terminal](screenshots/trivy-fs.png) · [JSON](scan-reports/terminal/trivy-fs.json) |
+| Trivy image | 0 HIGH or CRITICAL findings | [Terminal](screenshots/trivy-image.png) · [JSON](scan-reports/terminal/trivy-image.json) |
+
 ## 1. Exercise both Jenkins outcomes
 
 **Files** · [Workflow](../.github/workflows/jenkins-evidence.yml), [controller startup](scripts/jenkins.sh), [job definition](scripts/builds.groovy), [pipeline](../Jenkinsfile), [version pin](../.terraform-version).

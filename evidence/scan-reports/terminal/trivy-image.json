@@ -1,0 +1,17 @@
+{
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "CreatedAt": "2026-12-30T06:17:52.347130589Z",
+  "ArtifactName": "secureship:review",
+  "image": "sha256:ad7f57f8b82fe8129760297f767c03f694dca03f8cf839324c64b752eb6997de",
+  "targets": [
+    {
+      "Target": "secureship:review (alpine 3.24.4)",
+      "Type": "alpine",
+      "Class": "os-pkgs",
+      "MisconfSummary": null,
+      "findings": 0
+    }
+  ]
+}

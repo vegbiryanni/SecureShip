@@ -1,0 +1,37 @@
+{
+  "Trivy": {
+    "Version": "0.77.0"
+  },
+  "CreatedAt": "2026-12-30T06:17:42.613673145Z",
+  "ArtifactName": ".",
+  "image": null,
+  "targets": [
+    {
+      "Target": "Dockerfile",
+      "Type": "dockerfile",
+      "Class": "config",
+      "MisconfSummary": {
+        "Successes": 20,
+        "Failures": 0
+      },
+      "findings": 0
+    },
+    {
+      "Target": "infra",
+      "Type": "terraform",
+      "Class": "config",
+      "MisconfSummary": {
+        "Successes": 21,
+        "Failures": 0
+      },
+      "findings": 0
+    },
+    {
+      "Target": "infra/main.tf",
+      "Type": "terraform",
+      "Class": "config",
+      "MisconfSummary": null,
+      "findings": 0
+    }
+  ]
+}

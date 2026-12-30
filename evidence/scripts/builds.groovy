@@ -57,7 +57,7 @@ Thread.start {
         assert run.result.toString()=='SUCCESS'
         assert artifacts.contains('sbom.cdx.json')
         assert new File(run.rootDir,'archive/image-tag.txt').text.trim()==ref
-        new File(out,'sbom.cdx.json').bytes=new File(run.rootDir,'archive/sbom.cdx.json').bytes
+        new File(root,'sbom.cdx.json').bytes=new File(run.rootDir,'archive/sbom.cdx.json').bytes
         new File(out,'image-digest.txt').text=new File(run.rootDir,'archive/image-digest.txt').text
       }
     }

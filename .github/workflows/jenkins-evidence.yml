@@ -56,12 +56,15 @@ jobs:
           docker cp "$cid:/usr/share/jenkins/ref/plugins" "$JENKINS_HOME/"
           docker rm "$cid" >/dev/null
           java -jar "$SHORT_HOME/jenkins.war" --version
+      - name: Install the Chromium capture client
+        run: |
+          python -m pip install -q playwright==1.58.0
+          python -m playwright install chromium --only-shell > /dev/null
       - name: Run two Jenkins builds and compare images
         run: bash evidence/scripts/jenkins.sh
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
           name: secureship-reports
           path: capture/
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error

@@ -34,3 +34,4 @@ if ! test -f "$SHORT_HOME/finished"; then
   exit 1
 fi
 python evidence/scripts/images.py
+python evidence/scripts/export.py

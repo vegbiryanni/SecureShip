@@ -98,6 +98,7 @@ pipeline {
                 allOf {
                     branch 'main'
                     not { changeRequest() }
+                    expression { env.AWS_REGION && env.AWS_ACCOUNT_ID && env.ECR_REPOSITORY_URL }
                 }
             }
             agent { label 'secureship-publisher' }

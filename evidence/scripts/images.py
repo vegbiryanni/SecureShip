@@ -25,7 +25,7 @@ try:
     assert health=='healthy' and uid==101 and status==200 and match
 finally:
     subprocess.run(['docker','stop',container],check=True)
-before='4bfcbec713a59b5e50cef7fed62876b35f57f1d5'
+before='1daba2430d4eb577879feb82273654320d267ee4'
 prior=P(os.environ['RUNNER_TEMP'])/'Dockerfile.before'
 prior.write_text(run('git','show',before+':Dockerfile')+'\n')
 subprocess.run(['docker','build','-f',str(prior),'-t','secureship:before','.'],check=True)

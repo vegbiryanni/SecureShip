@@ -89,12 +89,12 @@ Run from the tested checkout with Docker running and loopback port 19080 free. T
 
 ## 4. Compare vulnerable and patched packages
 
-**Files** · [Earlier Dockerfile](https://github.com/vegbiryanni/SecureShip/blob/4bfcbec713a59b5e50cef7fed62876b35f57f1d5/Dockerfile), [updated Dockerfile](../Dockerfile), [comparison script](scripts/images.py).
+**Files** · [Earlier Dockerfile](https://github.com/vegbiryanni/SecureShip/blob/1daba2430d4eb577879feb82273654320d267ee4/Dockerfile), [updated Dockerfile](../Dockerfile), [comparison script](scripts/images.py).
 
 Use the image from section 3 and a full Git history. Build the earlier Dockerfile with the same application files, then scan both images with Trivy 0.77.0 and one database snapshot.
 
 ```sh
-git show 4bfcbec713a59b5e50cef7fed62876b35f57f1d5:Dockerfile | docker build -t secureship:before -f - .
+git show 1daba2430d4eb577879feb82273654320d267ee4:Dockerfile | docker build -t secureship:before -f - .
 trivy image --download-db-only
 for tag in before "$(git rev-parse HEAD)"
 do
